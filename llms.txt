@@ -1,0 +1,37 @@
+# La Madriguera Specialty Coffee & Books
+
+> Librería y cafetería de especialidad en Urdesa, Guayaquil (Ecuador). Vende libros nuevos y usados, recibe libros en consignación (programa «Segunda Vida»), sirve café de especialidad y bubble tea, vende merch para lectores y organiza eventos literarios.
+
+## Datos del local
+- Dirección: Circunvalación Sur 632 y Ficus, Urdesa, Guayaquil, Guayas, Ecuador
+- Horario: miércoles a sábado de 12:00 a 20:00; domingo de 10:00 a 18:00; lunes y martes cerrado
+- WhatsApp: +593 99 137 1775 (https://wa.me/593991371775)
+- Correo: lamadriguera.guayaquil@gmail.com
+- Instagram: https://www.instagram.com/lamadrigueraec/
+- TikTok: https://www.tiktok.com/@lamadrigueraec
+- Moneda: dólares estadounidenses (USD)
+
+## Cómo comprar
+- En el local: efectivo y tarjeta.
+- En línea: el pedido se arma en la web y se confirma por WhatsApp. Pago por transferencia bancaria o link de pago con tarjeta. El envío se cotiza en cada pedido.
+- Las entradas a funciones y eventos se compran desde la web.
+
+## Páginas principales
+- [Inicio](https://lamadriguera.ec/): presentación, próximas funciones, catálogo y contacto
+- [Catálogo de libros nuevos](https://lamadriguera.ec/catalogo/): fantasía, romance, manga, clásicos, infantil y juvenil
+- [Libros usados · Segunda Vida](https://lamadriguera.ec/libros-usados/): libros de segunda mano revisados, con precio y estado
+- [Vender libros usados](https://lamadriguera.ec/vender-libros/): cómo funciona la consignación, paso a paso
+- [Eventos](https://lamadriguera.ec/eventos/): club de lectura, cine inmersivo, cenas temáticas y talleres
+- [Cafetería](https://lamadriguera.ec/cafeteria/): café de especialidad, métodos filtrados y bubble tea
+- [Merch](https://lamadriguera.ec/merch/): regalos para lectores
+- [Visítanos](https://lamadriguera.ec/visitanos/): dirección, horario y datos prácticos
+- [Quiénes somos](https://lamadriguera.ec/nosotros/): historia de la librería y notas de prensa
+- [Blog](https://lamadriguera.ec/blog/): guías sobre lectura y libros en Guayaquil
+
+## Guías
+- [Dónde vender libros usados en Guayaquil](https://lamadriguera.ec/blog/vender-libros-usados-guayaquil/)
+- [Cafés para leer en Guayaquil](https://lamadriguera.ec/blog/cafes-para-leer-guayaquil/)
+
+## Notas
+- Cada libro tiene su propia página con precio, estado y disponibilidad en /libros/ y /libros-usados/.
+- Los libros usados son ejemplares únicos: cuando se venden, dejan de estar disponibles.

@@ -56,7 +56,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"){var cs=[].s
   "url": "https://lamadriguera.ec/",
   "image": "https://lamadriguera.ec/og-image.jpg",
   "logo": "https://lamadriguera.ec/logo-la-madriguera.png",
-  "telephone": "+593960186336",
+  "telephone": "+593991371775",
   "email": "lamadriguera.guayaquil@gmail.com",
   "priceRange": "$",
   "currenciesAccepted": "USD",
@@ -1701,10 +1701,13 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"){var cs=[].s
           <span onClick="{{ limpiarSinopsis }}" role="button" tabindex="0" style="display:inline-block; white-space:nowrap; cursor:pointer; background:#AF3249; color:#F7EFE2; font-weight:800; font-size:14px; padding:12px 22px; border-radius:999px; box-shadow:0 6px 16px rgba(175,50,73,0.25);" style-hover="background:#434C39;">🌐 Limpiar sinopsis en otro idioma</span>
           <span onClick="{{ openBulk }}" role="button" tabindex="0" style="display:inline-block; white-space:nowrap; cursor:pointer; background:#D4B560; color:#1D1D1B; font-weight:800; font-size:14px; padding:12px 22px; border-radius:999px; box-shadow:0 6px 16px rgba(212,181,96,0.3);" style-hover="background:#d9b25b;">⬆ Carga masiva</span>
           <span onClick="{{ abrirPOS }}" role="button" tabindex="0" style="display:inline-block; white-space:nowrap; cursor:pointer; background:#434C39; color:#F7EFE2; font-weight:800; font-size:14px; padding:12px 22px; border-radius:999px; box-shadow:0 6px 16px rgba(67,76,57,0.3);" style-hover="background:#2f5240;">{{ posBtnLabel }}</span>
+          <span onClick="{{ vincularPOS }}" role="button" tabindex="0" title="Enlaza con el POS los libros (por ISBN) y el merch (por nombre) que ya están en la web, para que el stock y el precio los mande el POS" style="display:inline-block; white-space:nowrap; cursor:pointer; background:#434C39; color:#F7EFE2; font-weight:800; font-size:14px; padding:12px 22px; border-radius:999px; box-shadow:0 6px 16px rgba(67,76,57,0.3);" style-hover="background:#2f5240;">🔗 Vincular con el POS</span>
           <span onClick="{{ addLibro }}" role="button" tabindex="0" style="display:inline-block; white-space:nowrap; cursor:pointer; background:#AF3249; color:#F7EFE2; font-weight:800; font-size:14px; padding:12px 22px; border-radius:999px; box-shadow:0 6px 16px rgba(175,50,73,0.25);" style-hover="background:#434C39;">+ Añadir libro</span>
         </div>
       </div>
-      <div style="margin-bottom:16px; background:#FBF3E0; border:1px solid #E3D2B8; border-radius:12px; padding:12px 16px; font-size:13.5px; color:#6E5946; line-height:1.5;"><strong>Truco:</strong> escribe el <strong>ISBN</strong> (o pulsa «📖 Completar») y traemos solos el título, autor, editorial, portada y sinopsis. Elige una <strong>Categoría</strong> para cada libro (escribe una nueva o elígela de la lista): así aparece en los filtros del catálogo. La <strong>Sinopsis</strong> se muestra en la ficha del libro. Activa <strong>★ Recomendado</strong> para destacarlo en el inicio y ordénalos con las flechas. Los libros <strong>Vendido</strong> (o con stock 0) dejan de mostrarse. Si llenas <strong>Precio antes</strong>, se muestra la oferta con el % de descuento.</div>
+      <sc-if value="{{ vincHasMsg }}" hint-placeholder-val="{{ false }}"><div role="status" aria-live="polite" style="margin-bottom:16px; background:#E3EDE3; border:1px solid #B9CBB9; border-radius:12px; padding:12px 16px; font-size:13.5px; color:#2F3B2A; line-height:1.55; white-space:pre-line;"><strong>Vincular con el POS</strong>
+{{ vincMsg }}</div></sc-if>
+      <div style="margin-bottom:16px; background:#FBF3E0; border:1px solid #E3D2B8; border-radius:12px; padding:12px 16px; font-size:13.5px; color:#6E5946; line-height:1.5;"><strong>Truco:</strong> escribe el <strong>ISBN</strong> (o pulsa «📖 Completar») y traemos solos el título, autor, editorial, portada y sinopsis. Elige una <strong>Categoría</strong> para cada libro (escribe una nueva o elígela de la lista): así aparece en los filtros del catálogo. La <strong>Sinopsis</strong> se muestra en la ficha del libro. Activa <strong>★ Recomendado</strong> para destacarlo en el inicio y ordénalos con las flechas. Los libros <strong>Vendido</strong> (o con stock 0) dejan de mostrarse. Los que están <strong>vinculados con el POS</strong> y se agotan siguen visibles como «Agotado», con el botón «Pedir bajo pedido». Si llenas <strong>Precio antes</strong>, se muestra la oferta con el % de descuento.</div>
       <datalist id="lm-bookcats"><sc-for list="{{ bookCatOptions }}" as="o" hint-placeholder-count="6"><option value="{{ o.v }}"></option></sc-for></datalist>
       <div style="margin-bottom:22px; position:relative; max-width:460px;">
         <span style="position:absolute; left:16px; top:50%; transform:translateY(-50%); width:13px; height:13px; border:2px solid #80654B; border-radius:50%;"></span>
@@ -2481,7 +2484,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"){var cs=[].s
         <div style="height:1px; background:#EADBC4;"></div>
         <div>
           <label style="display:block; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#7C6651; margin-bottom:6px;">Número de WhatsApp de la tienda</label>
-          <input value="{{ cfgWhatsapp }}" onChange="{{ onCfgWhatsapp }}" placeholder="593960186336 (con código de país, sin +)" style="width:100%; padding:11px 13px; border:1px solid #E3D2B8; border-radius:8px; font-size:14.5px; font-family:'Outfit',sans-serif; background:#FFFDF8; color:#34251A; outline:none;">
+          <input value="{{ cfgWhatsapp }}" onChange="{{ onCfgWhatsapp }}" placeholder="593991371775 (con código de país, sin +)" style="width:100%; padding:11px 13px; border:1px solid #E3D2B8; border-radius:8px; font-size:14.5px; font-family:'Outfit',sans-serif; background:#FFFDF8; color:#34251A; outline:none;">
         </div>
         <div>
           <label style="display:block; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#7C6651; margin-bottom:6px;">Calificación de Google (sello de confianza)</label>
@@ -2520,9 +2523,9 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"){var cs=[].s
           <p style="margin:8px 0 0; font-size:12.5px; line-height:1.5; color:#7C6651;">Si tienes un link de cobro (Payphone, De Una, etc.), pégalo aquí: el carrito mostrará el botón <strong>«Pagar ahora»</strong> cuando el cliente elija pago con tarjeta. El cliente escribe el monto total que le muestra el carrito.</p>
         </div>
         <div>
-          <label style="display:block; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#7C6651; margin-bottom:6px;">Datos para transferencia</label>
-          <textarea value="{{ cfgPayTransfer }}" onChange="{{ onCfgPayTransfer }}" rows="4" placeholder="Banco Pichincha&#10;Cta. de ahorros 22XXXXXXXX&#10;Titular: … · Cédula: …&#10;Correo: lamadriguera.guayaquil@gmail.com" style="width:100%; padding:11px 13px; border:1px solid #E3D2B8; border-radius:8px; font-size:14.5px; font-family:'Outfit',sans-serif; background:#FFFDF8; color:#34251A; outline:none; resize:vertical;"></textarea>
-          <p style="margin:8px 0 0; font-size:12.5px; line-height:1.5; color:#7C6651;">Estos datos se muestran en el carrito (con botón de copiar) cuando el cliente elige transferencia. Sin intermediarios ni comisiones.</p>
+          <label style="display:block; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#7C6651; margin-bottom:6px;">Datos para transferencia y Deuna</label>
+          <textarea value="{{ cfgPayTransfer }}" onChange="{{ onCfgPayTransfer }}" rows="4" placeholder="Banco Pichincha&#10;Cta. de ahorros 22XXXXXXXX&#10;Titular: … · Cédula: …&#10;Deuna: 09XXXXXXXX (a nombre de …)&#10;Correo: lamadriguera.guayaquil@gmail.com" style="width:100%; padding:11px 13px; border:1px solid #E3D2B8; border-radius:8px; font-size:14.5px; font-family:'Outfit',sans-serif; background:#FFFDF8; color:#34251A; outline:none; resize:vertical;"></textarea>
+          <p style="margin:8px 0 0; font-size:12.5px; line-height:1.5; color:#7C6651;">Estos datos se muestran en el carrito (con botón de copiar) cuando el cliente elige «Transferencia o Deuna». Escribe aquí también tu número de Deuna y a nombre de quién está.</p>
         </div>
         <div style="height:1px; background:#EADBC4;"></div>
         <div>
@@ -2651,7 +2654,7 @@ service cloud.firestore {
     <div style="flex-shrink:0; padding:20px clamp(16px,4vw,24px); border-bottom:1px solid #E3D2B8; display:flex; align-items:center; justify-content:space-between; gap:12px; background:#FFFDF8;">
       <div>
         <h2 id="lm-cart-title" tabindex="-1" data-autofocus="" style="margin:0; font-family:'Bricolage Grotesque',sans-serif; font-weight:700; font-size:21px; color:#AF3249;">Tu carrito</h2>
-        <div style="font-size:12.5px; color:#7C6651; margin-top:2px;">{{ cartCountLabel }}</div>
+        <div style="font-size:12.5px; color:#7C6651; margin-top:2px;">{{ cartCountLabel }}<sc-if value="{{ hasGoogleRating }}" hint-placeholder-val="{{ false }}"> · <a sc-camel-href="{{ gReviewsHref }}" target="_blank" rel="noopener" style="color:#6E5946; text-decoration:none; white-space:nowrap;"><span aria-hidden="true" style="color:#7A5F12;">★</span><b style="color:#34251A; font-weight:700; margin:0 4px;">{{ gRatingLabel }}</b>en Google</a></sc-if></div>
       </div>
       <span onClick="{{ closeCart }}" role="button" tabindex="0" aria-label="Cerrar" style="cursor:pointer; font-size:20px; line-height:1; color:#80654B; padding:4px 8px;">✕</span>
     </div>
@@ -2715,12 +2718,12 @@ service cloud.firestore {
           </select>
           <label for="co-pago" style="font-size:12.5px; font-weight:800; color:#5E4632; margin-bottom:-6px;">Forma de pago</label>
           <select id="co-pago" value="{{ coPago }}" onChange="{{ onCoPago }}" style="width:100%; padding:12px 14px; border:1px solid #E3D2B8; border-radius:10px; font-family:'Outfit',sans-serif; font-size:14.5px; font-weight:600; color:#34251A; background:#FFFDF8; outline:none;">
-            <option value="Transferencia bancaria">🏦 Pago por transferencia</option>
+            <option value="Transferencia bancaria">🏦 Transferencia o Deuna</option>
             <option value="Link de pago">💳 Pago con tarjeta (link de pago)</option>
             <option value="Efectivo">💵 Efectivo al retirar o recibir</option>
           </select>
           <sc-if value="{{ payShowTransfer }}" hint-placeholder-val="{{ false }}">
-            <div style="font-size:12.5px; color:#7C6651; background:#F0E6D2; border-radius:10px; padding:10px 13px;">🏦 Al enviar tu pedido te mostraremos los datos para la transferencia.</div>
+            <div style="font-size:12.5px; color:#7C6651; background:#F0E6D2; border-radius:10px; padding:10px 13px;">🏦 Al registrar tu pedido te mostraremos los datos para pagar por transferencia o Deuna.</div>
           </sc-if>
           <sc-if value="{{ payShowLink }}" hint-placeholder-val="{{ false }}">
             <a sc-camel-href="{{ payLinkHref }}" target="_blank" rel="noopener" style="display:flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; background:#4F5E3D; color:#F4F9F3; font-weight:800; font-size:14.5px; padding:13px; border-radius:11px; box-shadow:0 6px 16px rgba(46,107,65,0.3); transition:background .15s ease;" style-hover="background:#245434;">💳 Pagar ahora · {{ cartSubtotal }}</a>
@@ -2782,7 +2785,7 @@ service cloud.firestore {
     <details style="margin-top:10px; font-size:12.5px; color:#5E4632;"><summary style="cursor:pointer; font-weight:700;">Ver el texto del mensaje</summary><pre style="white-space:pre-wrap; font-family:inherit; margin:8px 0 0; background:#F4E9D8; border-radius:10px; padding:10px;">{{ pvMsg }}</pre></details>
     <sc-if value="{{ pvTransfer }}" hint-placeholder-val="{{ false }}">
       <div style="margin-top:14px; background:#EFE2CB; border:1px solid #E3D2B8; border-radius:12px; padding:14px 16px;">
-        <div style="font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#6E5946; margin-bottom:6px;">Datos para la transferencia</div>
+        <div style="font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#6E5946; margin-bottom:6px;">Datos para transferencia o Deuna</div>
         <div style="font-size:14px; line-height:1.65; color:#3A2C1F; white-space:pre-line;">{{ payTransferText }}</div>
         <span onClick="{{ copyPayData }}" role="button" tabindex="0" style="display:inline-block; margin-top:10px; cursor:pointer; font-size:12.5px; font-weight:800; color:#AF3249; border:1.5px solid #C4C7B6; padding:8px 15px; border-radius:999px;">Copiar datos</span>
         <p style="margin:10px 0 0; font-size:12.5px; line-height:1.5; color:#6E5946;">Transfiere cuando te confirmemos disponibilidad y el total por WhatsApp, y envíanos el comprobante.</p>
@@ -2835,6 +2838,10 @@ service cloud.firestore {
           </sc-if>
           <a sc-camel-href="{{ dWaHref }}" target="_blank" rel="noopener" style="display:flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; background:transparent; color:#AF3249; border:1.5px solid #C4C7B6; font-weight:700; font-size:13.5px; padding:12px; border-radius:12px; transition:background .15s ease;" style-hover="background:#F2E3E2;"><span style="width:7px; height:7px; border-radius:50%; background:#4F5E3D;"></span>{{ dWaLabel }}</a>
           <sc-if value="{{ dHasCallback }}" hint-placeholder-val="{{ false }}"><a href="#contactame" onClick="{{ dCallback }}" style="display:block; text-align:center; text-decoration:underline; text-underline-offset:3px; font-size:13px; font-weight:700; color:#6E5946; padding:4px;">{{ dCallbackLabel }}</a></sc-if>
+          <div style="display:flex; align-items:center; justify-content:center; gap:4px 12px; flex-wrap:wrap; font-size:12.5px; color:#6E5946; padding-top:2px;">
+            
+            <span style="white-space:nowrap;">Retiro gratis en Urdesa</span>
+          </div>
         </div>
       </div>
     </div>
@@ -3071,7 +3078,7 @@ class Component extends DCLogic {
   // ---------- Portada editorial: datos (solo presentación; reutiliza decBook/decEvent/decMerch/decCafe) ----------
   lmhVals(x) {
     const uniq = (arr) => { const seen = {}; return arr.filter(b => { const k = (b && (b.id || b.code || b.title)) + ''; if (!b || seen[k]) return false; seen[k] = 1; return true; }); };
-    const pool = uniq([].concat(x.recs || x.recMarked, x.novedades, x.baseBooks));
+    const pool = uniq([].concat(x.recs || x.recMarked, x.novedades, x.baseBooks)).filter(b => b.disp !== 'Agotado');
     const rawBrand = (x.cms && x.cms.brand) || {};
     const brand = x.brand;
     const withMeta = (b) => {
@@ -3597,7 +3604,7 @@ class Component extends DCLogic {
     if (!app) { this.setState({ svErr: 'Falta la conexión con la app de reservas.' }); return; }
     if (!email || !pass) { this.setState({ svErr: 'Escribe el correo y la contraseña con los que entras al POS.' }); return; }
     app.auth().signInWithEmailAndPassword(email, pass)
-      .then(() => { const after = this.state.svAfter; this.setState({ svLoginOpen: false, svPass: '', svErr: '', svNeedLogin: false, svAfter: '' }); if (after === 'pos') this.abrirPOS(); else this.sincronizarSV(false); })
+      .then(() => { const after = this.state.svAfter; this.setState({ svLoginOpen: false, svPass: '', svErr: '', svNeedLogin: false, svAfter: '' }); if (after === 'pos') this.abrirPOS(); else if (after === 'vinc') this.vincularPOS(); else this.sincronizarSV(false); })
       .catch((err) => this.setState({ svErr: this.authErr(err) }));
   };
   // ---------- libros nuevos desde el POS ----------
@@ -3658,6 +3665,7 @@ class Component extends DCLogic {
       this.cacheCMS(cms);
       this.setState({ posBusy: false, posSel: {} });
       this.flash(nuevos.length + ' libro(s) publicados ✓ Buscando portadas y sinopsis…', 6000);
+      this.publicarEspejoPOS(elegidos.map(q => ({ posId: q._doc, p: q }))).catch(() => {});
       this.enriquecerPOS(nuevos.map(x => x.id));
     } catch (e) {
       this.setState({ posBusy: false });
@@ -3762,7 +3770,115 @@ class Component extends DCLogic {
       this._unsubs = this._unsubs || [];
       this._unsubs.push(() => { if (this._cartaUnsub) this._cartaUnsub(); });
     } catch (e) { console.error('[LM] carta init', e); }
+    // Stock y precio de los productos enlazados con el POS: UN documento (lm_web/stock) = una lectura por visita.
+    try {
+      if (!this._stockUnsub) {
+        this._stockUnsub = this.resDb.collection('lm_web').doc('stock').onSnapshot((d) => {
+          this._posStock = (d.exists && (d.data() || {}).items) || {};
+          this.setState({ savedAt: Date.now() });
+        }, (e) => { console.error('[LM] stock del POS', e); this._stockUnsub = null; });
+        this._unsubs.push(() => { if (this._stockUnsub) this._stockUnsub(); });
+      }
+    } catch (e) { console.error('[LM] stock del POS init', e); }
   }
+  // Aplica a un libro o producto ENLAZADO (posId) lo que publica el POS: unidades (s; -1 = sin control) y precio (p).
+  // Sin dato del POS el producto queda exactamente como está en el panel.
+  conPOS(x) {
+    const e = (x && x.posId && this._posStock) ? this._posStock[x.posId] : null;
+    if (!e || typeof e.s !== 'number') return x;
+    const o = Object.assign({}, x, { _pos: true, stock: e.s >= 0 ? e.s : null });
+    if (+e.p > 0) o.price = +e.p;
+    return o;
+  }
+  esAgotadoPOS(kind, id) {
+    const C = this.currentCMS();
+    const coll = kind === 'Libro' ? 'libros' : kind === 'Merch' ? 'merch' : null;
+    if (!coll || !id) return false;
+    const it = (C[coll] || []).find(x => x.id === id || (kind === 'Libro' && x.code === id) || (kind === 'Merch' && x.name === id));
+    return !!it && this.effDisp(this.conPOS(it)) === 'Agotado';
+  }
+  // Producto agotado: en lugar del carrito, el cliente deja sus datos para pedirlo bajo pedido.
+  pedirBajoPedido(kind, item) {
+    const t = ((item && item.title) || 'Producto') + '';
+    this.track('contact', { method: 'bajo_pedido', content_type: kind });
+    this.openLead({ kind, bajoPedido: true, item: { id: (item && item.id) || '', kind, title: t, price: +(item && item.price) || 0 },
+      subject: 'Bajo pedido web · ' + t, title: 'Pedir bajo pedido: ' + t,
+      sub: 'Está agotado. Déjanos tu celular y te confirmamos si podemos conseguirlo, en cuánto tiempo y a qué precio.',
+      waHref: this.waText('Hola, quiero pedir bajo pedido "' + t + '", que aparece agotado en la web de La Madriguera. ¿Pueden conseguirlo?'),
+      fields: { tipo: 'Bajo pedido', producto: t, precio_referencial: '$' + (+(item && item.price) || 0) } });
+  }
+  // ---------- panel: vincular con el POS los libros (por ISBN) y el merch (por nombre) que ya están en la web ----------
+  posValor(p) {
+    if (!p || p.active === false) return { s: 0, p: +(p && p.price) || 0 };
+    return { s: p.stockControl === 'unidad' ? Math.max(0, Math.min(5, Math.floor(+p.stock || 0))) : -1, p: +p.price || 0 };
+  }
+  publicarEspejoPOS(pares) {
+    // pares: [{ posId, p }] → lm_web/stock.items[posId] = { s, p }. Con «merge»: no borra lo que ya publicó otra herramienta.
+    const items = {};
+    pares.forEach((x) => { if (/^[A-Za-z0-9_-]+$/.test(x.posId + '')) items[x.posId] = this.posValor(x.p); });
+    if (!Object.keys(items).length || !this.resDb) return Promise.resolve(0);
+    return this.resDb.collection('lm_web').doc('stock').set({ items, actualizado: window.firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).then(() => Object.keys(items).length);
+  }
+  vincularPOS = async () => {
+    if (this._vincBusy) return;
+    if (!this.online() || !this._authed) { this.flash('Inicia sesión en el panel.'); return; }
+    if (!this.svApp() || !this.resDb) { this.flash('Falta la conexión con la app de reservas (Configuración → clave de reservas).', 8000); return; }
+    if (!this.svUser()) { this.setState({ svLoginOpen: true, svErr: '', svAfter: 'vinc' }); return; }
+    this._vincBusy = true; this.setState({ vincMsg: 'Leyendo el catálogo del POS (libros y merch)…' });
+    try {
+      const snap = await this.resDb.collection('productos').where('category', 'in', ['Libros', 'Taller & Merch']).get();
+      const pos = []; snap.forEach((d) => { const q = d.data() || {}; q._doc = d.id; pos.push(q); });
+      const idOk = (id) => /^[A-Za-z0-9_-]+$/.test(id + '');
+      const porId = {}, porIsbn = {}, porNombre = {};
+      pos.forEach((q) => { if (!idOk(q._doc)) return; porId[q._doc] = q; if (q.active === false) return;
+        if (q.category === 'Libros') { const i = this.posIsbn(q.code); if (i) (porIsbn[i] = porIsbn[i] || []).push(q); }
+        else { const n = this.norm(q.name); if (n) (porNombre[n] = porNombre[n] || []).push(q); } });
+      const cms = this.currentCMS();
+      const libros = cms.libros || [], merch = cms.merch || [];
+      const usado = {}; libros.concat(merch).forEach((w) => { if (w.posId) usado[w.posId] = 1; });
+      const nuevos = [], sin = [], dup = []; let usados = 0;
+      libros.forEach((w) => {
+        if (w.posId) return;
+        if (this.esUsado(w)) { usados++; return; }   // ejemplar único: no se enlaza por ISBN con el libro nuevo del POS
+        const i = this.posIsbn(w.isbn), c = i ? (porIsbn[i] || []) : [], libres = c.filter(q => !usado[q._doc]);
+        if (libres.length === 1) { nuevos.push({ coll: 'libros', w, p: libres[0], nombre: w.title }); usado[libres[0]._doc] = 1; }
+        else if (libres.length > 1) dup.push((w.title || '') + ' (ISBN repetido en el POS)');
+        else sin.push((w.title || '') + (i ? '' : ' (sin ISBN en la web)'));
+      });
+      merch.forEach((w) => {
+        if (w.posId) return;
+        const c = porNombre[this.norm(w.name)] || [], libres = c.filter(q => !usado[q._doc]);
+        if (libres.length === 1) { nuevos.push({ coll: 'merch', w, p: libres[0], nombre: w.name }); usado[libres[0]._doc] = 1; }
+        else if (libres.length > 1) dup.push((w.name || '') + ' (nombre repetido en el POS)');
+        else sin.push((w.name || '') + ' (merch: el nombre no coincide con el POS)');
+      });
+      const nL = nuevos.filter(x => x.coll === 'libros').length, nM = nuevos.length - nL;
+      const agot = nuevos.filter(x => this.posValor(x.p).s === 0).length;
+      const precio = nuevos.filter(x => (+x.p.price > 0) && Math.abs((+x.p.price || 0) - (+x.w.price || 0)) > 0.005).length;
+      const yaVinc = libros.concat(merch).filter(w => w.posId);
+      const resumen = (hecho) => (hecho ? 'Vinculados ahora: ' : 'Se pueden vincular: ') + nL + ' libro(s) por ISBN y ' + nM + ' de merch por nombre.'
+        + '\nYa estaban vinculados: ' + yaVinc.length + '.'
+        + (usados ? '\nLibros usados (ejemplar único, no se vinculan por ISBN): ' + usados + '.' : '')
+        + (sin.length ? '\nSin coincidencia en el POS (' + sin.length + '): ' + sin.slice(0, 12).join(' · ') + (sin.length > 12 ? ' · …' : '') : '')
+        + (dup.length ? '\nRevisar en el POS (' + dup.length + '): ' + dup.slice(0, 8).join(' · ') + (dup.length > 8 ? ' · …' : '') : '');
+      if (nuevos.length) {
+        const txt = 'Se vincularán con el POS ' + nL + ' libro(s) y ' + nM + ' producto(s) de merch.\n\n'
+          + '• ' + agot + ' quedará(n) como «Agotado · pedir bajo pedido», porque el POS los tiene en 0.\n'
+          + '• ' + precio + ' mostrará(n) el precio del POS, que hoy es distinto al de la web.\n'
+          + '• Sin coincidencia: ' + sin.length + ' (no cambian).\n\nDesde ahora el stock y el precio de estos productos los manda el POS.\n¿Vincular?';
+        if (typeof window !== 'undefined' && window.confirm && !window.confirm(txt)) { this._vincBusy = false; this.setState({ vincMsg: 'No se vinculó nada.\n' + resumen(false) }); return; }
+        nuevos.forEach((x) => this.setField(x.coll, x.w.id, 'posId', x.p._doc));
+      }
+      // Publica (o refresca) el stock de TODO lo vinculado: lo nuevo y lo que ya lo estaba.
+      const pares = nuevos.map(x => ({ posId: x.p._doc, p: x.p })).concat(yaVinc.filter(w => porId[w.posId]).map(w => ({ posId: w.posId, p: porId[w.posId] })));
+      const n = await this.publicarEspejoPOS(pares);
+      this._vincBusy = false;
+      this.setState({ vincMsg: resumen(true) + '\nStock y precio publicados para ' + n + ' producto(s). Desde ahora la caja los mantiene al día.' });
+    } catch (e) {
+      this._vincBusy = false;
+      this.setState({ vincMsg: 'No se pudo vincular: ' + ((e && e.code) || (e && e.message) || e) + ((e && e.code) === 'permission-denied' ? ' — falta publicar la regla «lm_web» en Firebase.' : '') });
+    }
+  };
   hoyISO() { const d = new Date(); const z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
   cartaVigente(c, hoy) {
     if (!c || c.publicado === false || !(((c.nombre || '') + '').trim())) return false;
@@ -4390,14 +4506,14 @@ class Component extends DCLogic {
     if (!id) return null;
     const C = this.currentCMS();
     if (kind === 'Libro') {
-      const l = (C.libros || []).find(x => x.id === id || x.code === id);
+      const l = this.conPOS((C.libros || []).find(x => x.id === id || x.code === id));
       if (l) { const n = this.hasStockNum(l) ? l.stock : null; return this.esUsado(l) ? (n == null ? 1 : Math.min(n, 1)) : n; }
       const c = (C.consig || []).find(x => x.id === id || x.code === id);
       if (c) return 1;
       return null;
     }
     if (kind === 'Merch') {
-      const m = (C.merch || []).find(x => x.id === id);
+      const m = this.conPOS((C.merch || []).find(x => x.id === id));
       return this.hasStockNum(m) ? m.stock : null;
     }
     if (kind === 'Café de especialidad') {
@@ -4686,7 +4802,9 @@ class Component extends DCLogic {
     const E = (t) => this.esc(t);
     const slug = c.webSlug; const url = this.urlLibro(slug, K.dir);
     const title = ((c.title || '') + '').trim() || K.sinTitulo;
-    const author = ((c.author || '') + '').trim();
+    const author0 = ((c.author || '') + '').trim();
+    // Autor escrito todo en minúsculas en el panel: se muestra con mayúscula inicial en cada nombre.
+    const author = (author0 && author0 === author0.toLowerCase()) ? author0.replace(/(^|[\s\-.'’])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : author0;
     const cond = nuevo ? 'Nuevo' : (((c.condicion || '') + '').trim() || 'Usado bueno');
     const dispTxt = nuevo ? (this.effDisp(c) || '') : '';
     const price = +c.price || 0;
@@ -4702,7 +4820,7 @@ class Component extends DCLogic {
     const ld = { '@context': 'https://schema.org', '@graph': [
       Object.assign({ '@type': 'Book', '@id': url + '#libro', name: title, url, inLanguage: 'es' }, author ? { author: { '@type': 'Person', name: author } } : {}, c.isbn ? { isbn: (c.isbn + '').replace(/[^0-9Xx]/g, '') } : {}, c.editorial ? { publisher: { '@type': 'Organization', name: c.editorial } } : {}, img ? { image: img } : {}, syn ? { description: syn.slice(0, 500) } : {}),
       // Sin precio no se declara como producto (Google marca error con precio 0)
-      ...(price > 0 ? [Object.assign({ '@type': 'Product', '@id': url + '#producto', name: title + (author ? ' — ' + author : ''), sku: (c.code || c.id) + '', url, description: syn ? syn.slice(0, 500) : (nuevo ? 'Libro nuevo.' : ('Libro usado en ' + cond.toLowerCase() + '.')),
+      ...(price > 0 ? [Object.assign({ '@type': 'Product', '@id': url + '#producto', name: title + (author ? ' — ' + author : ''), sku: (c.code || c.id) + '', url, description: syn ? syn.slice(0, 500) : (nuevo ? 'Libro nuevo.' : ('Libro de segunda mano. Estado: ' + cond.toLowerCase() + '.')),
         offers: Object.assign({ '@type': 'Offer', url, priceCurrency: 'USD', price: price.toFixed(2), itemCondition: K.condicion }, avail ? { availability: avail } : {}, { seller: { '@type': 'Organization', '@id': this.SITE + '/#negocio', name: 'La Madriguera' } }) }, img ? { image: img } : {})] : []),
       { '@type': 'BreadcrumbList', itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Inicio', item: this.SITE + '/' },
@@ -4732,7 +4850,8 @@ class Component extends DCLogic {
       + '\n    <div>\n      <h1>' + E(title) + '</h1>\n      ' + (author ? '<p class="tagline">' + E(author) + '</p>' : '')
       + '\n      <ul class="facts">' + fila('Estado', E(cond)) + (nuevo && dispTxt && !vendido ? fila('Disponibilidad', '<span id="lm-disp">' + E(dispTxt) + '</span>') : '') + fila('Precio', '<span id="lm-precio">' + (price ? '$' + price : 'Consultar') + '</span>') + fila('Editorial', E(c.editorial)) + fila('ISBN', E(c.isbn)) + fila('Código', E(c.code || c.id)) + '</ul>'
       + '\n      <p id="lm-acciones"' + (vendido ? ' hidden' : '') + '><a class="cta" href="' + E(wa) + '" rel="noopener">Lo quiero · WhatsApp</a><a class="cta ghost" href="/#libro/' + encodeURIComponent(c.id) + '">Agregar al carrito</a></p>'
-      + '\n      <p style="font-size:15px;color:var(--muted)">' + K.nota + '</p>\n    </div>\n  </div>'
+      + '\n      <p style="font-size:15px;color:var(--muted)">' + K.nota + '</p>'
+      + '\n    </div>\n  </div>'
       + (syn ? '\n  <h2>Sinopsis</h2>\n  <p>' + E(syn) + '</p>' : '')
       + '\n  ' + tpl.visita
       + (rel ? '\n  <h2>' + K.relTitulo + '</h2>\n  <ul class="related">' + rel + '</ul>' : '')
@@ -5698,7 +5817,8 @@ class Component extends DCLogic {
   effDisp(x) {
     let disp = x.disp;
     if (this.hasStockNum(x)) {
-      if (x.stock <= 0) disp = 'Vendido';
+      // Enlazado con el POS y no es ejemplar único: se sigue mostrando como «Agotado» (se puede pedir bajo pedido).
+      if (x.stock <= 0) disp = (x._pos && !this.esUsado(x)) ? 'Agotado' : 'Vendido';
       else if (x.stock === 1 && disp !== 'Reservado' && disp !== 'Por encargo') disp = 'Última unidad';
       else if (disp === 'Vendido' && x.stock > 0) disp = 'Disponible';
     }
@@ -5726,6 +5846,7 @@ class Component extends DCLogic {
     return '';
   }
   toBook(l) {
+    l = this.conPOS(l);
     const g = ((l.genre || '') + '').toLowerCase();
     const cats = [];
     const disp = this.effDisp(l);
@@ -5741,7 +5862,7 @@ class Component extends DCLogic {
     if (disp === 'Oferta' || this.hasOffer(l)) cats.push('ofertas');
     return Object.assign({}, l, { code: l.code || l.id, cats, disp, cat: this.effCat(l) });
   }
-  toMerch(m) { return Object.assign({}, m, { disp: this.effDisp(m) }); }
+  toMerch(m) { m = this.conPOS(m); return Object.assign({}, m, { disp: this.effDisp(m) }); }
   // Orden «Recomendado»: primero los marcados en el panel según recOrder (sin recOrder cuenta como 0, igual que
   // las flechas del panel); después todos los demás en su orden habitual. Desempate estable por posición original.
   ordenRecomendado(lista) {
@@ -5842,10 +5963,12 @@ class Component extends DCLogic {
         }).catch(function () {});
       } catch (e) {}
     }
-    const pedido = { id: (prev && prev.id) || this.nuevoIdPedido(), tipo: info.kind || 'Consulta', canal: 'Consulta', estado: 'Nuevo', cliente: name, celular: phone, nota: info.title || '', total: 0, items: [{ title: info.title || '', qty: 1, price: 0 }], ts: Date.now(), order: Date.now() };
+    const bp = (info.bajoPedido && info.item) ? info.item : null;
+    const pedido = { id: (prev && prev.id) || this.nuevoIdPedido(), tipo: bp ? 'Bajo pedido' : (info.kind || 'Consulta'), canal: bp ? 'Bajo pedido' : 'Consulta', estado: 'Nuevo', cliente: name, celular: phone, nota: info.title || '', total: 0, items: [{ title: bp ? bp.title : (info.title || ''), qty: 1, price: 0 }], ts: Date.now(), order: Date.now() };
     this.setState({ leadSending: true, leadErr: '' });
     this.saveOrder(pedido, !primera && !!this.state.leadDudoso).then(() => {
-      this.flash('¡Gracias! Te contactaremos pronto.');
+      if (bp) this.copiarPedidoPOS({ id: pedido.id, cliente: name || 'Cliente web', celular: phone, entrega: 'Bajo pedido', pago: 'Por definir', nota: 'Pidió un producto agotado en la web', total: bp.price, items: [{ id: bp.id, kind: bp.kind, title: bp.title, qty: 1, price: bp.price }] });
+      this.flash(bp ? '¡Listo! Te escribiremos para confirmar si podemos conseguirlo.' : '¡Gracias! Te contactaremos pronto.');
       this.setState({ lead: null, leadName: '', leadPhone: '', leadErr: '', leadSending: false, leadPending: null, leadDudoso: false });
     }).catch((e) => {
       console.error('[LM] consulta no guardada', e);
@@ -5876,6 +5999,7 @@ class Component extends DCLogic {
     try { localStorage.setItem('lm-cart', JSON.stringify(cart)); } catch (e) {}
   }
   addToCart(kind, item) {
+    if (this.esAgotadoPOS(kind, item.id)) { this.pedirBajoPedido(kind, item); return; }
     if (!(this.cents(item.price) > 0)) { this.flash('Este producto no tiene precio publicado: consúltalo por WhatsApp.'); return; }
     const cart = this.state.cart.slice();
     const variante = ((item.variante || '') + '').trim();
@@ -5952,15 +6076,15 @@ class Component extends DCLogic {
     this.state.cart.forEach((x) => {
       let item = null, disp = '', precio = null, stock = null;
       if (x.kind === 'Libro') {
-        const l = (C.libros || []).find(o => o.id === x.id || o.code === x.id);
+        const l = this.conPOS((C.libros || []).find(o => o.id === x.id || o.code === x.id));
         if (l) { item = l; disp = this.effDisp(l); precio = l.price; stock = this.hasStockNum(l) ? l.stock : null; }
         else { const c = (C.consig || []).find(o => o.id === x.id || o.code === x.id); if (c) { item = c; disp = c.estado === 'En venta' ? 'Disponible' : 'Vendido'; precio = c.price; stock = 1; } }
       } else {
         const coll = x.kind === 'Merch' ? 'merch' : x.kind === 'Café de especialidad' ? 'especialidad' : null;
-        const m = coll ? (C[coll] || []).find(o => o.id === x.id || o.name === x.id) : null;
+        const m = coll ? this.conPOS((C[coll] || []).find(o => o.id === x.id || o.name === x.id)) : null;
         if (m) { item = m; disp = this.effDisp(m); precio = m.price; stock = this.hasStockNum(m) ? m.stock : null; }
       }
-      if (!item || disp === 'Vendido') { avisos.push('«' + x.title + '» ya no está disponible y se quitó del carrito.'); return; }
+      if (!item || disp === 'Vendido' || disp === 'Agotado') { avisos.push('«' + x.title + '» ya no está disponible y se quitó del carrito.'); return; }
       if (!(this.cents(precio) > 0)) { avisos.push('«' + x.title + '» ya no tiene precio publicado y se quitó del carrito; consúltalo por WhatsApp.'); return; }
       const y = Object.assign({}, x);
       if (this.cents(precio) !== this.cents(x.price)) { avisos.push('El precio de «' + x.title + '» cambió de ' + this.money(this.cents(x.price)) + ' a ' + this.money(this.cents(precio)) + '.'); y.price = +precio || 0; }
@@ -6110,6 +6234,7 @@ class Component extends DCLogic {
   decBook(b) {
     b = Object.assign({}, b, { imagen: this.pic(b.imagen), author: this.limpio(b.author), genre: this.limpio(b.genre), title: this.limpio(b.title) || 'Libro' });
     return Object.assign({}, b, this.offerBits(b), {
+      agotado: b.disp === 'Agotado', enVenta: b.disp !== 'Agotado',
       priceLabel: (+b.price > 0) ? this.money(this.cents(b.price)) : 'Consultar precio', estadoStyle: this.estadoStyle(b.estado), dispStyle: this.dispStyle(b.disp),
       waHref: this.waBook(b), hasImg: !!b.imagen, imgStyle: this.bookCoverStyle(b.imagen),
       imgUrl: b.imagen || '', imgAlt: 'Portada de ' + (b.title || 'libro') + (b.author ? (' de ' + b.author) : ''), imgTagStyle: this.imgTag('contain'),
@@ -6121,6 +6246,7 @@ class Component extends DCLogic {
   decMerch(m) {
     m = Object.assign({}, m, { imagen: this.pic(m.imagen) });
     return Object.assign({}, m, this.offerBits(m), {
+      agotado: m.disp === 'Agotado', enVenta: m.disp !== 'Agotado',
       priceLabel: this.money(this.cents(m.price)), dispStyle: this.dispStyle(m.disp), waHref: this.waMerch(m), hasImg: !!m.imagen, imgStyle: this.coverStyle(m.imagen),
       imgUrl: m.imagen || '', imgTagStyle: this.coverImg(),
       imgAlt: (m.name || 'Producto') + (m.cat ? ' · ' + m.cat : '') + ' — merch para lectores de La Madriguera, Guayaquil',
@@ -6763,6 +6889,7 @@ class Component extends DCLogic {
         const l = (t, a) => a.length ? ('\n\n' + t + ' (' + a.length + '):\n• ' + a.slice(0, 40).join('\n• ')) : '';
         return (r.posRes && r.posRes.revisados ? ('Libros del POS en la web: ' + r.posRes.revisados + ' revisados, ' + r.posRes.cambios + ' con precio o stock actualizado' + (r.posRes.agotados.length ? (' (agotados: ' + r.posRes.agotados.slice(0, 15).join(', ') + ')') : '') + '.\n\n') : '') + 'Libros de Segunda Vida a la venta en la web: ' + r.publicados + l('Publicados ahora', r.detalle.crear) + l('Vendidos en el POS, retirados de la web', r.detalle.vender) + l('Devueltos o vencidos, quitados', r.detalle.quitar) + l('Precio o estado actualizado', r.detalle.actualizar) + (r.soloPOS ? ('\n\n⚠ ' + r.soloPOS + ' libros están solo en el POS y no en Segunda Vida. Ábrelos en Segunda Vida → «Importar los que faltan» para que también salgan en la web.') : '');
       })(this.state.svResult) : '',
+      vincularPOS: this.vincularPOS, vincMsg: this.state.vincMsg || '', vincHasMsg: !!this.state.vincMsg,
       abrirPOS: this.abrirPOS, posOpen: !!this.state.posOpen, posBusy: !!this.state.posBusy,
       posBtnLabel: this.state.posOpen ? '✕ Cerrar libros del POS' : '📥 Traer libros del POS',
       posQ: this.state.posQ || '', onPosQ: (e) => this.setState({ posQ: e.target.value }),
