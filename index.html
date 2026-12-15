@@ -3506,7 +3506,18 @@ function nomRolHTML(p){
   if(bnM>0.005) ing.push(['Bono adicional', bnM]);
   if(p.extraAuto==null && (+p.bono||0)>0.005) ing.push(['Bono / extra', p.bono]);
   const dNL=(p.descNoLab!=null)?p.descNoLab:0, dFA=(p.descFaltas!=null)?p.descFaltas:0, otM=(p.otrosManual!=null)?p.otrosManual:0;
-  if(dNL>0.005) egr.push(['Tiempo no laborado'+(p.minNoLab?' ('+p.minNoLab+' min)':''), dNL]);
+  if(dNL>0.005) egr.push(['Jornada que faltó'+(p.minNoLab?' ('+minHm(p.minNoLab)+' · '+p.minNoLab+' min)':''), dNL]);
+  // El atraso se imprime como nota, no como renglón de dinero: la persona debe
+  // ver cuánto llegó tarde en total, aunque se le descuente menos porque
+  // repuso parte quedándose después.
+  const _atr=+p.minAtraso||0, _nol=+p.minNoLab||0, _ant=+p.anticipadas||0;
+  const _notaAtraso=_atr>0
+    ? 'Atrasos del per\u00edodo: '+minHm(_atr)+(_atr>=60?' ('+Math.round(_atr)+' min)':'')+' en total.'
+      +(!_ant&&_atr>_nol+0.05
+        ? ' De ese tiempo, '+minHm(_atr-_nol)+' se repusieron el mismo d\u00eda qued\u00e1ndose despu\u00e9s y no se descuentan'
+          +(_nol>0.05?'; se descuenta \u00fanicamente la jornada que qued\u00f3 sin cumplir.':', y no queda jornada sin cumplir.')
+        : '')
+    : '';
   // Recuperación de tiempo (13-dic-2026): se imprime como cláusula para que
   // quede acordada por escrito con la firma del trabajador. Sin ese acuerdo,
   // dejar de pagar el recargo de una hora ya trabajada no se sostiene.
@@ -3537,6 +3548,7 @@ function nomRolHTML(p){
     +(egr.length?'<table class="det"><tr><th>Descuentos</th><th class="n">Valor</th></tr>'+egr.map(x=>fila(x[0],x[1],'−')).join('')
       +'<tr class="st"><td>Total descuentos</td><td class="n">−'+f(tEgr)+'</td></tr></table>':'')
     +'<table class="det neto"><tr><td>NETO RECIBIDO</td><td class="n">'+f(p.neto)+'</td></tr></table>'
+    +(_notaAtraso?'<div class="nota"><b>Puntualidad:</b> '+esc(_notaAtraso)+'</div>':'')
     +(_clausulaRecup?'<div class="nota"><b>Recuperación de tiempo:</b> '+esc(_clausulaRecup)+'</div>':'')
     +(p.nota?'<div class="nota"><b>Observación:</b> '+esc(p.nota)+'</div>':'')
     +(p.ctrl?'<div class="nota">Horas y novedades aprobadas en el control de asistencia del período'
@@ -10252,6 +10264,36 @@ function ctrlHoras(e,q){
     minLegalHora, bajoMinimo,
     fecha:h.fecha||'', resp:h.resp||''};
 }
+// ── Puntualidad en el rol (15-dic-2026) ─────────────────────
+// El rol decía solo «Tiempo no laborado (196.1 min)» y se entendía como si
+// ese fuera el atraso. No lo es: en la quincena de referencia el atraso era de
+// 259 min y el tiempo no laborado de 196,1. La diferencia son minutos que la
+// persona llegó tarde pero repuso el mismo día quedándose después, y por eso
+// no se descuentan.
+// Poner «total de atrasos» a la línea del descuento habría hecho que el rol
+// firmado declarara 196 minutos de atraso donde hubo 259. Se muestran los dos
+// números: el atraso completo, que es lo que debe verse, y la jornada que
+// faltó, que es lo que se descuenta.
+const minHm=m=>{const t=Math.round(+m||0),h=Math.floor(t/60),r=t%60;
+  return h?h+'h'+String(r).padStart(2,'0'):r+' min';};
+// Frase que explica la diferencia, solo cuando se puede afirmar con certeza:
+// si además hubo salidas anticipadas, la resta ya no es «lo que repuso».
+function atrasoTxt(c){
+  const atr=+c.minAtraso||0, nol=+c.minNoLab||0, ant=+c.anticipadas||0;
+  if(!atr && !nol) return '';
+  if(!atr) return 'No registra atrasos esta quincena.';
+  // Bajo una hora, minHm ya devuelve «45 min»: repetirlo entre paréntesis sobra.
+  const cifra=m=>atr>=60?minHm(m)+' ('+Math.round(m)+' min)':minHm(m);
+  const base='Llegó tarde <b>'+cifra(atr)+'</b> en la quincena.';
+  if(!ant && atr>nol+0.05){
+    const rep=' Repuso <b>'+minHm(atr-nol)+'</b> quedándose después el mismo día';
+    // Si no quedó jornada sin cumplir, no se descuenta nada: decir lo contrario
+    // sería falso en un documento que el trabajador firma.
+    return base+rep+(nol>0.05?'; lo que no repuso es lo que se descuenta.':', así que no se le descuenta nada por los atrasos.');
+  }
+  if(ant) return base+' Además salió antes en '+ant+' día(s).';
+  return base;
+}
 // Bloque de puntualidad del rol: aparece SIEMPRE que haya control aprobado,
 // aunque el descuento salga en cero, para que quede a la vista que hubo atrasos.
 function rCtrlPuntualidad(c,e){
@@ -10501,7 +10543,8 @@ function rNomina(){
             ${diasPagPeriodo(e,nomQ).map(x=>`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>+ Día trabajado ${x.dia.slice(8)}-${x.dia.slice(5,7)} pagado aparte <span style="color:var(--text3);font-size:10px">(${esc(x.nota||'feriado')} · ya entra en el décimo)</span></span><span>${fmt(x.monto)}</span></div>`).join('')}
             <div style="display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid var(--border);font-weight:700"><span>Bruto del periodo</span><span>${fmt(bruto)}</span></div>
             ${bonoDef>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>+ Suplementarias y extraordinarias <span style="color:var(--text3);font-size:10px">(aprobadas en Asistencia)</span></span><span style="color:var(--grn)">+${fmt(bonoDef)}</span></div>`:''}
-            ${ctrl.descuento>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− Tiempo no laborado <span style="color:var(--text3);font-size:10px">(${ctrl.minNoLab} min, aprobados en Asistencia)</span></span><span style="color:var(--red)">−${fmt(ctrl.descuento)}</span></div>`:''}
+            ${ctrl.descuento>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− Jornada que faltó <span style="color:var(--text3);font-size:10px">(${minHm(ctrl.minNoLab)} · ${ctrl.minNoLab} min)</span></span><span style="color:var(--red)">−${fmt(ctrl.descuento)}</span></div>`:''}
+            ${(ctrl.aprobado&&((+ctrl.minAtraso||0)>0||(+ctrl.minNoLab||0)>0))?`<div style="font-size:10.5px;color:var(--text2);background:var(--abg);border:1px solid var(--abrd);border-radius:var(--rs);padding:5px 8px;margin:3px 0 5px;line-height:1.5">${atrasoTxt(ctrl)}</div>`:''}
             ${ctrl.descuentoFaltas>0?`<div style="display:flex;justify-content:space-between;padding:2px 0"><span>− ${ctrl.nFaltas} ${ctrl.nFaltas===1?'falta injustificada':'faltas injustificadas'} <span style="color:var(--text3);font-size:10px">(${ctrl.faltaFactor} ${ctrl.faltaFactor===1?'jornada':'jornadas'} cada una · ${ctrl.faltas.length===1?'el día':'los días'} ${ctrl.faltas.map(d=>String(d).slice(8)).join(', ')})</span></span><span style="color:var(--red)">−${fmt(ctrl.descuentoFaltas)}</span></div>`:''}
             <div id="p-l-bonoman" style="display:none;justify-content:space-between;padding:2px 0"><span>+ Bono adicional</span><span style="color:var(--grn)" id="p-v-bonoman"></span></div>
             <div id="p-l-otrosman" style="display:none;justify-content:space-between;padding:2px 0"><span>− Otro descuento</span><span style="color:var(--red)" id="p-v-otrosman"></span></div>
@@ -10919,6 +10962,7 @@ function attachNomina(){
       extraAuto:_ctrlP.extra, descNoLab:_ctrlP.descuento, descFaltas:_ctrlP.descuentoFaltas,
       nFaltas:_ctrlP.nFaltas, minNoLab:_ctrlP.minNoLab, minAtraso:_ctrlP.minAtraso,
       minNoLabBruto:_ctrlP.minNoLabBruto, minExcedente:_ctrlP.minExcedente, recup:_ctrlP.recup||null,
+      anticipadas:_ctrlP.anticipadas||0,
       valorHoraExtra:_ctrlP.valorHoraExtra, horaExtraFijada:_ctrlP.horaExtraFijada,
       bonoManual:bonoMan, otrosManual:otrosMan,
       diasPag:diasPagPeriodo(emp,nomQ).map(x=>({id:x.id,dia:x.dia,monto:x.monto,nota:x.nota||''})),montoDiasPag:montoDiasPag(emp,nomQ),
