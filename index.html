@@ -10228,16 +10228,24 @@ function ctrlHoras(e,q){
   const porHora=esPorHoras(e);
   // La tarifa es un parámetro de Nómina, no del control: horas congeladas,
   // tarifa vigente. Al pagar, NOM.pagos congela el monto efectivo.
-  const tarifa=porHora?r2(+e.tarifaHora||0):r2((+e.sueldo||0)/240);
-  const th=tarifa/60;
+  // ── Valor de la hora (15-dic-2026) ─────────────────────────
+  // Criterio de la Corte Nacional: la hora de trabajo es el sueldo dividido
+  // para 240. El divisor siempre fue ese; el error estaba en redondear la
+  // tarifa a centavos ANTES de multiplicar por los minutos, lo que desvía el
+  // resultado de sueldo ÷ 240. Con sueldo de 500: 500/240 = 2,083333, pero
+  // redondeado a 2,08 una jornada completa daba 16,64 en vez de 16,67.
+  // Ahora se calcula con la tarifa exacta y se redondea solo el dinero final.
+  const tarifaExacta=porHora?(+e.tarifaHora||0):((+e.sueldo||0)/240);
+  const tarifa=r2(tarifaExacta);        // solo para mostrar en pantalla
+  const th=tarifaExacta/60;             // la que se usa para calcular
   // 14-dic-2026: Mafer puede fijar en Configuración un valor en dólares para
   // la hora suplementaria, igual para todos. Vacío o 0 = se calcula como antes
   // (tarifa × 1.5). Solo toca las suplementarias: las de madrugada al 100 % y
   // las de feriado o descanso conservan su cálculo, que tiene un piso mayor.
   const vHoraExtra=r2(+((ASIST.cfg&&ASIST.cfg.horaExtraFija)||0));
   const thSup=vHoraExtra>0?vHoraExtra/60:th*1.5;
-  const minLegalHora=r2(tarifa*1.5);
-  const bajoMinimo=vHoraExtra>0&&tarifa>0&&vHoraExtra<minLegalHora-0.005;
+  const minLegalHora=r2(tarifaExacta*1.5);
+  const bajoMinimo=vHoraExtra>0&&tarifaExacta>0&&vHoraExtra<minLegalHora-0.005;
   const m=h.min||null;
   const JORN=(AC&&AC.JORNADA_MIN)||480;
   const factor=(ASIST.cfg&&ASIST.cfg.faltaJornadas!=null)?+ASIST.cfg.faltaJornadas:1;
@@ -11905,7 +11913,7 @@ function rAsistConfig(){
         <input id="ag-horaextra" type="text" inputmode="decimal" class="monto" value="${c.horaExtraFija?(+c.horaExtraFija).toFixed(2):''}" placeholder="vacío = calculado">
         <div style="font-size:10px;color:var(--text3);margin-top:2px">${(()=>{
           const act=(NOM.empleados||[]).filter(e=>e.activo!==false);
-          const minimos=act.map(e=>{const t=esPorHoras(e)?r2(+e.tarifaHora||0):r2((+e.sueldo||0)/240);
+          const minimos=act.map(e=>{const t=esPorHoras(e)?(+e.tarifaHora||0):((+e.sueldo||0)/240);
             return {nombre:e.nombre,min:r2(t*1.5),t};}).filter(x=>x.t>0);
           const v=+c.horaExtraFija||0;
           const bajos=v>0?minimos.filter(x=>v<x.min-0.005):[];
