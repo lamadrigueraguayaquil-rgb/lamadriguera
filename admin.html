@@ -3098,8 +3098,10 @@ class Component extends DCLogic {
       const t = this.evtTime(e); const d = t != null ? new Date(t) : null;
       const cupos = ((e.cupos || '') + '').trim();
       return Object.assign(this.decEvent(e), {
-        hmDay: d ? String(d.getDate()) : '', hmMon: d ? MES[d.getMonth()] : '', hmHasDay: !!d,
-        hmWhen: d ? [DIAS[d.getDay()], e.time].filter(Boolean).join(' · ') : [e.date, e.time].filter(Boolean).join(' · '),
+        hmDay: (d && !e.esProducto) ? String(d.getDate()) : '', hmMon: (d && !e.esProducto) ? MES[d.getMonth()] : '', hmHasDay: !!d && !e.esProducto,
+        hmWhen: e.esProducto
+          ? [e.date, e.abonoLabel].filter(Boolean).join(' · ')
+          : (d ? [DIAS[d.getDay()], e.time].filter(Boolean).join(' · ') : [e.date, e.time].filter(Boolean).join(' · ')),
         hmTag: cupos, hmHasTag: !!cupos
       });
     });
@@ -3744,14 +3746,17 @@ class Component extends DCLogic {
       catch (e) { app = window.firebase.initializeApp(Object.assign({ apiKey: key }, this.RES_PROJECT), 'reservas'); }
       this.resDb = app.firestore();
       this._unsubs = this._unsubs || [];
-      const u = this.resDb.collection('lm_eventos').onSnapshot((snap) => {
-        const arr = [];
-        snap.forEach((d) => arr.push(Object.assign({ id: d.id }, d.data())));
-        this._resEventos = arr;
-        this.setState({ savedAt: Date.now() });
-      }, (e) => { console.error('[LM] reservas', e); this._resErr = true; this.setState({ savedAt: Date.now() }); });
-      this._resUnsub = u;
-      this._unsubs.push(u);
+      // Solo los eventos de hoy en adelante, y una sola vez por visita.
+      // Un evento pasado no se puede reservar, así que leerlo es gasto puro.
+      const hoyISO = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+      this.resDb.collection('lm_eventos').where('fecha', '>=', hoyISO).get()
+        .then((snap) => {
+          const arr = [];
+          snap.forEach((d) => arr.push(Object.assign({ id: d.id }, d.data())));
+          this._resEventos = arr;
+          this.setState({ savedAt: Date.now() });
+        })
+        .catch((e) => { console.error('[LM] reservas', e); this._resErr = true; this.setState({ savedAt: Date.now() }); });
       this.escucharCarta();
     } catch (e) { console.error('[LM] reservas init', e); this._resBooted = false; }
   }
@@ -3761,12 +3766,13 @@ class Component extends DCLogic {
   escucharCarta() {
     if (this._cartaUnsub || !this.resDb) return;
     try {
-      this._cartaUnsub = this.resDb.collection('lm_carta').onSnapshot((snap) => {
+      this._cartaUnsub = () => {};
+      this.resDb.collection('lm_carta').get().then((snap) => {
         const arr = [];
         snap.forEach((d) => arr.push(Object.assign({}, d.data(), { id: d.id })));
         this._carta = arr;
         this.setState({ savedAt: Date.now() });
-      }, (e) => { console.error('[LM] carta', e); this._cartaUnsub = null; if (!this._carta) this._carta = []; this.setState({ savedAt: Date.now() }); });
+      }).catch((e) => { console.error('[LM] carta', e); if (!this._carta) this._carta = []; this.setState({ savedAt: Date.now() }); });
       this._unsubs = this._unsubs || [];
       this._unsubs.push(() => { if (this._cartaUnsub) this._cartaUnsub(); });
     } catch (e) { console.error('[LM] carta init', e); }
@@ -3984,6 +3990,17 @@ class Component extends DCLogic {
     } catch (e) {}
     return (v + '').slice(0, 10);
   }
+  // «18 – 24 dic»: el rango de días en que se puede retirar un producto.
+  rangoRetiro(desde, hasta) {
+    const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const p = f => { const a = ((f || '') + '').split('-'); return a.length === 3 ? new Date(+a[0], +a[1] - 1, +a[2]) : null; };
+    const a = p(desde), b = p(hasta);
+    if (!a || !b || isNaN(a) || isNaN(b)) return '';
+    if (a.getTime() === b.getTime()) return a.getDate() + ' ' + MES[a.getMonth()];
+    return a.getMonth() === b.getMonth()
+      ? (a.getDate() + ' – ' + b.getDate() + ' ' + MES[b.getMonth()])
+      : (a.getDate() + ' ' + MES[a.getMonth()] + ' – ' + b.getDate() + ' ' + MES[b.getMonth()]);
+  }
   resEventos() {
     const imgs = ((this.state.cms && this.state.cms.eventosImg) || []);
     return (this._resEventos || []).map(ev => {
@@ -3991,18 +4008,35 @@ class Component extends DCLogic {
       const disp = Math.max(0, (ev.cuposTotal || 0) - vend);
       const img = imgs.find(x => x.id === ev.id);
       const fechaIso = this.toISODate(ev.fecha);
+      // Un producto se encarga y se retira: no tiene hora ni contador de cupos.
+      const esProducto = ev.tipo === 'producto';
+      const esCena = ev.tipo === 'cena';
+      // El abono es lo que de verdad transfiere el cliente para apartar.
+      const abono = (esProducto || esCena) ? Math.max(0, Math.min(+ev.abonoPorPersona || 0, +ev.precio || 0)) : 0;
+      const unidad = esProducto ? 'unidad' : 'persona';
+      const precio = (+ev.precio > 0)
+        ? ('$' + ev.precio + ((esProducto || esCena) ? (' por ' + unidad) : ''))
+        : 'Entrada libre';
+      const rango = esProducto ? this.rangoRetiro(this.toISODate(ev.retiroDesde), this.toISODate(ev.retiroHasta)) : '';
       return {
         id: 'res_' + ev.id,
         rawId: ev.id,
         name: ev.nombre || 'Evento',
-        date: this.fmtFechaCorta(fechaIso),
-        fecha: fechaIso,
-        time: ev.hora || '',
+        date: esProducto ? ('Retiras ' + (rango || 'estos días')) : this.fmtFechaCorta(fechaIso),
+        // La fecha interna sigue siendo la del último día: sin hora, la web
+        // la trata como las 23:59, así que el producto se puede pedir hasta
+        // el final de ese día.
+        fecha: esProducto ? this.toISODate(ev.retiroHasta) || fechaIso : fechaIso,
+        time: esProducto ? '' : (ev.hora || ''),
         includes: ev.descripcion || '',
-        price: (+ev.precio > 0) ? ('$' + ev.precio) : 'Entrada libre',
-        cupos: disp > 0 ? (disp + (disp === 1 ? ' cupo' : ' cupos')) : 'Agotado',
-        cuposDisp: disp,
-        agotado: disp <= 0,
+        price: precio,
+        abono: abono,
+        abonoLabel: abono > 0 ? ('Lo apartas con $' + abono + ' por ' + unidad) : '',
+        esProducto: esProducto,
+        // Sin contador de cupos en un producto: no se agota por aforo.
+        cupos: esProducto ? '' : (disp > 0 ? (disp + (disp === 1 ? ' cupo' : ' cupos')) : 'Agotado'),
+        cuposDisp: esProducto ? 9999 : disp,
+        agotado: esProducto ? false : disp <= 0,
         imagen: (img && img.imagen) || '',
         resLive: true
       };
@@ -6305,7 +6339,7 @@ class Component extends DCLogic {
       imgUrl: e.imagen || '', imgAlt: (e.name || 'Evento') + ' en La Madriguera' + (e.date ? (' · ' + e.date) : ''), imgTagStyle: this.imgTag('cover'),
       onOpen: () => this.openDetail('evento', e.id || e.name),
       buyUrl: this.buyUrl(e),
-      ctaLabel: this.buyUrl(e) ? 'Comprar entrada' : (agotado ? 'Lista de espera por WhatsApp' : 'Reservar por WhatsApp'),
+      ctaLabel: this.buyUrl(e) ? (e.esProducto ? 'Pedir el mío' : 'Comprar entrada') : (agotado ? 'Lista de espera por WhatsApp' : 'Reservar por WhatsApp'),
       onBuy: (ev) => { const bu = this.buyUrl(e); if (bu) { if (ev && ev.preventDefault) ev.preventDefault(); this.track('begin_checkout', { item_name: e.name }); if (typeof window !== 'undefined') window.location.href = bu; return; } this.track('contact', { method: 'whatsapp', content_type: 'evento', item_id: (e.name || '') + '' }); }, canCallback: !this.buyUrl(e), callbackLabel: agotado ? 'Dejar mis datos para la lista de espera' : 'Avísame cuando abran la venta', onCallback: (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); this.openLead({ kind: 'Evento', subject: 'Lista de espera web · Evento: ' + e.name, title: e.name, sub: [e.date, e.time].filter(Boolean).join(' · '), waHref: this.waEvent(e), fields: { tipo: 'Evento', evento: e.name, fecha: (e.date || '') + ' ' + (e.time || ''), precio: e.price || '' } }); }
     });
   }
@@ -6567,7 +6601,7 @@ class Component extends DCLogic {
         const f = this.resEventos().concat(cms.eventos || []).find(x => x.id === det.id || x.name === det.id);
         if (f) {
           const d = this.decEvent(f);
-          dv = Object.assign(dv, { dCallback: d.onCallback || null, dHasCallback: !!(d.onCallback && d.canCallback !== false), dCallbackLabel: d.callbackLabel || '¿Prefieres que te contactemos?', detailOpen: true, dKindLabel: 'Evento', dTitle: d.name, dSub: [d.date, d.time].filter(Boolean).join(' · '), dHasSub: !!(d.date || d.time), dDesc: d.includes || '', dHasDesc: !!d.includes, dPriceLabel: (d.price || '') + '', dHasBadge1: !!d.cupos, dBadge1: d.cupos, dBadge1Style: d.agotado ? this.badge('#F3D9D0', '#9A4A3C') : this.badge('#E3EDE3', '#4F5E3D'), dCanCart: false, dWaHref: d.buyUrl || d.waHref, dWaLabel: d.buyUrl ? 'Comprar entrada' : (d.agotado ? 'Anotarme en lista de espera' : 'Reservar por WhatsApp'), dHasImg: d.hasImg, dImgStyle: d.imgStyle });
+          dv = Object.assign(dv, { dCallback: d.onCallback || null, dHasCallback: !!(d.onCallback && d.canCallback !== false), dCallbackLabel: d.callbackLabel || '¿Prefieres que te contactemos?', detailOpen: true, dKindLabel: d.esProducto ? 'Producto de temporada' : 'Evento', dTitle: d.name, dSub: [d.date, d.time, d.abonoLabel].filter(Boolean).join(' · '), dHasSub: !!(d.date || d.time), dDesc: d.includes || '', dHasDesc: !!d.includes, dPriceLabel: (d.price || '') + '', dHasBadge1: !!d.cupos, dBadge1: d.cupos, dBadge1Style: d.agotado ? this.badge('#F3D9D0', '#9A4A3C') : this.badge('#E3EDE3', '#4F5E3D'), dCanCart: false, dWaHref: d.buyUrl || d.waHref, dWaLabel: d.buyUrl ? (d.esProducto ? 'Pedir el mío' : 'Comprar entrada') : (d.agotado ? 'Anotarme en lista de espera' : 'Reservar por WhatsApp'), dHasImg: d.hasImg, dImgStyle: d.imgStyle });
         }
       }
     }
@@ -6826,7 +6860,7 @@ class Component extends DCLogic {
       espChips, espItems, espShownCount: espItems.length, espHasResults: espItems.length > 0, espNoResults: espItems.length === 0 && !(enVivo && !resuelta('especialidad')) && !datosError && this.estadoCol('especialidad') !== 'error', espCargando: espItems.length === 0 && enVivo && !resuelta('especialidad'), espError: espItems.length === 0 && (datosError || this.estadoCol('especialidad') === 'error'),
       eventsDisp: agendaDisp.map(e => this.decEvent(e)),
       eventsAgotados: agendaAgot.map(e => Object.assign(this.decEvent(e), {
-        agWhen: [e.date, e.time].filter(Boolean).join(' · '),
+        agWhen: [e.date, e.time, e.abonoLabel].filter(Boolean).join(' · '),
         agBadgeStyle: this.badge('#F3D9D0', '#9A4A3C'),
         agAvisoHref: this.waText('Hola, vi que "' + (e.name || 'la función') + '"' + (e.date ? (' del ' + e.date) : '') + ' se agotó. ¿Me avisan si se libera un cupo o cuando haya una nueva función?')
       })),
