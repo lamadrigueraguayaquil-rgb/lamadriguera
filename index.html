@@ -11072,7 +11072,7 @@ async function asistIniciar(){
   ASIST.subs=true;
   // 14-dic: esta fecha DEBE subir cada vez que cambia asist-core.js. Si no,
   // el navegador sirve el núcleo viejo desde su caché junto al index nuevo.
-  try{ AC=await import('./asistencia/asist-core.js?v=2026-12-14b'); }
+  try{ AC=await import('./asistencia/asist-core.js?v=2026-12-15'); }
   catch(e){ ASIST.err='No se pudo cargar asistencia/asist-core.js (¿se subió la carpeta asistencia?)'; console.error(e); return; }
   onSnapshot(collection(db,'lm_asist_personal'),s=>{ASIST.per={};s.docs.forEach(d=>ASIST.per[d.id]=d.data());asistRepintar();},e=>{ASIST.err=msgError(e,'leer el personal de asistencia');asistRepintar();});
   onSnapshot(doc(db,'lm_asist_cfg','local'),s=>{ASIST.cfg=s.exists()?s.data():null;asistRepintar();asistRenovarWifi();},()=>{});
@@ -11206,7 +11206,17 @@ function asistResumen(p,marcas,desde,hasta){
   const minPag=AC.clasificar(tramosPag,p.horario||{},Object.assign({},cfg,{tolSup:0,descansoExtra:false,feriados:[]}));
   const pagadosDia=diasPagados.map(x=>Object.assign({},x,{min:(minPag[x.dia]||{}).total||0})).sort((a,b)=>a.dia.localeCompare(b.dia));
   const feriadosPend=Object.keys(minPag).filter(d=>!diasPagados.some(x=>x.dia===d)).sort().map(d=>({dia:d,min:minPag[d].total||0}));
-  const dias=AC.clasificar(tramosPago.filter(t=>!setPag.has(AC.diaDe(t.ini))),p.horario||{},cfg), tot=AC.sumar(dias);
+  const dias=AC.clasificar(tramosPago.filter(t=>!setPag.has(AC.diaDe(t.ini))),p.horario||{},cfg);
+  // ── REGLA DE LAS 40 HORAS SEMANALES (15-dic-2026) ───────────
+  // Acuerdo Ministerial MDT-2026-059 art. 9: el recargo del art. 55 se paga
+  // solo pasadas las 40 h de la semana, no por día. Mafer confirmó el
+  // 15-dic-2026 que el contrato es de miércoles a domingo con lunes y martes
+  // de descanso sustituido y que tiene la conformidad firmada en físico.
+  // Se aplica ANTES de sumar: reclasifica minutos dentro de cada semana.
+  const regla40Activa=cfg.recargoSemanal!==false&&!!AC.regla40;
+  const sem40=regla40Activa ? AC.regla40(dias,cfg)
+    : {semanas:[],sinRecargo:0,conRecargo:0,excedidas:0};
+  const tot=AC.sumar(dias);
   const hastaPunt=hasta<today()?hasta:today();
   // Puntualidad para TODO el personal: el atraso y la salida anticipada quedan
   // registrados como evidencia, aunque en el personal por horas no generen
@@ -11250,7 +11260,7 @@ function asistResumen(p,marcas,desde,hasta){
   // Asistencia no valora en dinero (1-dic-2026): su producto son minutos.
   // Nómina hace la conversión con la tarifa vigente, en ctrlHoras().
   // Asistencia devuelve minutos y hechos. Nada monetario (1-dic-2026).
-  return {ms,r,dias,tot,punt,emp,almuerzosAuto,tramosPago,pagadosDia,minAtraso,atrasos,anticipadas,faltas,faltasImputadas,minNoLab,minNoLabBruto,recup,recupActiva,minExcedente,diasNoLab,feriadosPend,sinSalida:r.anomalias.filter(a=>a.sinSalida)};
+  return {ms,r,dias,tot,punt,emp,almuerzosAuto,tramosPago,pagadosDia,minAtraso,atrasos,anticipadas,faltas,faltasImputadas,minNoLab,minNoLabBruto,recup,recupActiva,minExcedente,diasNoLab,feriadosPend,sem40,regla40Activa,sinSalida:r.anomalias.filter(a=>a.sinSalida)};
 }
 
 // ── Vista ─────────────────────────────────────────────────────
@@ -11363,6 +11373,22 @@ function asistAlmuerzosPendientes(marcas,mes,q){
 // descanso de 40 min ya dejó 10 min de jornada sin cumplir que nadie midió. Si
 // el margen es 90 porque entró una hora antes, ni un descanso largo le quita
 // sus 8 h. Por eso los días a revisar en cámara son los de MENOR margen.
+// ── Qué pasó con el tiempo extra (15-dic-2026) ───────────────
+// Con la regla de las 40 h semanales activa, el excedente del día deja de ser
+// suplementario y la tarjeta debe decir POR QUÉ: «dentro de las 8 h» sería
+// falso, porque el día sí pasó de 8 h; lo que no pasó fue la semana.
+function asistTxtExtra(R,sup){
+  if(!R.minExcedente) return 'no se quedó de más';
+  const l=[];
+  const libre=R.sem40?+R.sem40.sinRecargo||0:0;
+  if(libre>0.004) l.push('<b>'+AC.fmtMin(libre)+'</b> sin recargo: la semana no pasó de 40 h');
+  if(R.recup.total>0.004) l.push('repuso <b>'+R.recup.total+'′</b> de lo no laborado'
+    +(R.recup.conRecargo>0.004?' (sin recargo)':''));
+  if(sup>0.004) l.push('supl. <b>'+AC.fmtMin(sup)+'</b> con recargo');
+  if(!l.length) l.push(R.minNoLab&&R.recupActiva
+    ?'no cubre: el extra fue antes del atraso':'dentro de las 8 h');
+  return l.join('<br>');
+}
 const ASIST_MARGEN_REVISAR=45;
 function asistDescansos(RS,cfg){
   const filas=[];
@@ -11678,9 +11704,7 @@ function rAsistPeriodo(){
         <i>${R.atrasos.length?dd(R.atrasos):'llegó a su hora'}</i></div>
       <div class="ap-c${R.minExcedente?'':' ap-off'}"><span>Tiempo extra</span>
         <b${R.minExcedente?' style="color:var(--blu)"':''}>${R.minExcedente?AC.fmtMin(R.minExcedente):'—'}</b>
-        <i>${!R.minExcedente?'no se quedó de más'
-          :R.recup.total>0.004?'repuso <b>'+R.recup.total+'′</b> de lo no laborado'+(R.recup.conRecargo>0.004?' (sin recargo)':'')+(sup>0.004?'<br>supl. '+AC.fmtMin(sup)+' al 50 %':'')
-          :(sup>0.004?'supl. '+AC.fmtMin(sup)+' al 50 %':'dentro de las 8 h')+(R.minNoLab&&R.recupActiva?'<br>no cubre: el extra fue antes del atraso':'')}</i></div>
+        <i>${asistTxtExtra(R,sup)}</i></div>
       <div class="ap-c${R.minNoLab?'':' ap-off'}"><span>${porHora?'No laborado':'A descontar'}</span>
         <b${R.minNoLab?' style="color:var(--red)"':''}>${R.minNoLab?R.minNoLab+' min':'—'}</b>
         <i>${R.recup.total>0.004?'de '+R.minNoLabBruto+'′ no laborados, repuso '+R.recup.total+'′ el '+[...new Set(R.recup.pares.map(x=>x.fuente.slice(8)))].join(' y ')
@@ -11818,11 +11842,31 @@ function rAsistDetalle(x,desde,hasta){
     ${chip('Atrasos',R.minAtraso+' min','var(--amb)',R.atrasos.length?R.atrasos.map(a=>a.dia.slice(8)+': '+a.min+' min').join(' · '):'')}
     ${R.minExcedente>0.004?chip('Tiempo extra',AC.fmtMin(R.minExcedente),'var(--blu)',x.rej.filter(d=>d.excedente>0.004).map(d=>d.dia.slice(8)+': '+Math.round(d.excedente)+' min').join(' · ')):''}
     ${R.recup.total>0.004?chip('Repuesto',R.recup.total+' min','var(--grn)',R.recup.pares.map(y=>y.min+' min del '+y.fuente.slice(8)+' por el '+y.deuda.slice(8)).join(' · ')):''}
+    ${(R.sem40&&R.sem40.sinRecargo>0.004)?chip('Sin recargo',AC.fmtMin(R.sem40.sinRecargo),'var(--grn)','la semana no pasó de 40 h'):''}
     ${chip(R.recup.total>0.004?'A descontar':'No laborado',R.minNoLab+' min','var(--red)',R.diasNoLab.length?R.diasNoLab.map(d=>d.dia.slice(8)+': '+d.min+' min'+(((R.recup.porDia||{})[d.dia])?' (repuso '+R.recup.porDia[d.dia]+')':'')).join(' · '):'')}
     ${R.anticipadas.length?chip('Salió antes',R.anticipadas.length+' día(s)','var(--amb)',R.anticipadas.map(a=>a.dia.slice(8)+': '+a.min+' min').join(' · ')):''}
     ${R.faltasImputadas.length?chip('A vacaciones',R.faltasImputadas.length,'var(--blu)',R.faltasImputadas.map(f=>f.dia.slice(8)).join(' · ')):''}
     ${R.faltas.length?chip('Faltas',R.faltas.length,'var(--red)',R.faltas.map(f=>f.dia.slice(8)).join(' · ')):''}
   </div>`;
+  // ── Semanas de 40 h (15-dic-2026) ─────────────────────────────
+  // Lo que decide el recargo es el total de la SEMANA, así que tiene que poder
+  // verificarse semana por semana y no solo en el total de la quincena.
+  const sems=(R.sem40&&R.sem40.semanas||[]).filter(f=>f.sup50+f.sup100>0.004||f.semana>0);
+  const tablaSem=!R.regla40Activa||!sems.length?'':`
+    <details class="as-det" style="margin-top:8px">
+      <summary style="font-size:11px;color:var(--text3)">Semanas de 40 horas
+        ${R.sem40.excedidas?'· <b style="color:var(--amb)">'+R.sem40.excedidas+' pasó de 40 h</b>':'· ninguna pasó de 40 h'}</summary>
+      <table class="tbl" style="margin-top:6px;font-size:11px"><tr>
+        <th style="text-align:left">Semana (lun a dom)</th><th style="text-align:right">Trabajado</th>
+        <th style="text-align:right">Sin recargo</th><th style="text-align:right">Con recargo</th></tr>
+      ${sems.map(f=>`<tr>
+        <td>${f.lunes.slice(8)}/${f.lunes.slice(5,7)} · ${f.dias.length} día${f.dias.length===1?'':'s'}</td>
+        <td style="text-align:right">${AC.fmtMin(f.semana)}${f.semana>f.tope+0.004?' <b style="color:var(--amb)">!</b>':''}</td>
+        <td style="text-align:right;color:${f.sinRecargo>0.004?'var(--grn)':'var(--text3)'}">${f.sinRecargo>0.004?AC.fmtMin(f.sinRecargo):'—'}</td>
+        <td style="text-align:right;font-weight:700;color:${f.conRecargo>0.004?'var(--amb)':'var(--text3)'}">${f.conRecargo>0.004?AC.fmtMin(f.conRecargo):'—'}</td></tr>`).join('')}
+      </table>
+      <div style="font-size:10px;color:var(--text3);margin-top:4px">El recargo del art. 55 solo corre pasadas las 40 h de la semana (MDT-2026-059, art. 9). Los feriados y días de descanso trabajados van aparte, siempre al 100 %.</div>
+    </details>`;
 
   // Estado del control. Asistencia certifica TIEMPO; el pago se calcula en Nómina.
   let pago='';
@@ -11848,7 +11892,7 @@ function rAsistDetalle(x,desde,hasta){
     </div>
     <div class="as-ejes"><div></div><div class="as-e">${ejes}</div><div></div></div>
     ${filas||'<div style="font-size:11.5px;color:var(--text3)">Sin marcas en el periodo.</div>'}
-    ${resumenPunt}${pago}
+    ${resumenPunt}${tablaSem}${pago}
   </div>`;
 }
 const DIAS_SEM=[['1','Lunes'],['2','Martes'],['3','Miércoles'],['4','Jueves'],['5','Viernes'],['6','Sábado'],['0','Domingo']];
@@ -11909,6 +11953,12 @@ function rAsistConfig(){
       <div class="fg"><label>Aviso si no regresa del permiso tras (min)</label><input id="ag-tolr" type="number" min="0" max="120" value="${c.tolRetorno}"></div>
       <div class="fg"><label>Aviso de pausa larga (min)</label><input id="ag-pmax" type="number" min="10" max="240" value="${c.pausaMax}"></div>
       <div class="fg"><label>Tolerancia de horas suplementarias (min por día)</label><input id="ag-tolsup" type="number" min="0" max="60" value="${c.tolSup}"><div style="font-size:10px;color:var(--text3);margin-top:2px">Si el día pasa de 8 h por hasta estos minutos, no es suplementario y no se paga. 0 = sin tolerancia.</div></div>
+      <div class="fg" style="grid-column:1/-1"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
+        <input id="ag-sem40" type="checkbox" ${c.recargoSemanal!==false?'checked':''} style="margin-top:2px">
+        <span>Contar el recargo por semana, no por día</span></label>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px;line-height:1.5">
+        Acuerdo Ministerial <b>MDT-2026-059, art. 9</b>: el recargo del art. 55 se paga solo pasadas las <b>40 horas de la semana</b> (lunes a domingo). Con esto activado, el tiempo que pasa de las 8 h de un día no lleva recargo mientras la semana no llegue a 40 h; los minutos se siguen contando como trabajados.<br>
+        <b>Requiere</b> el consentimiento por escrito en el contrato o una adenda (art. 10). Los feriados y los días de descanso trabajados conservan su 100 % aunque la semana no llegue a 40 h.</div></div>
       <div class="fg"><label>Valor de la hora suplementaria ($)</label>
         <input id="ag-horaextra" type="text" inputmode="decimal" class="monto" value="${c.horaExtraFija?(+c.horaExtraFija).toFixed(2):''}" placeholder="vacío = calculado">
         <div style="font-size:10px;color:var(--text3);margin-top:2px">${(()=>{
@@ -12309,6 +12359,7 @@ function attachAsist(){
       tolSup:Math.min(60,Math.max(0,Math.round(+q('#ag-tolsup').value||0))),
       horaExtraFija:Math.max(0,Math.round((parseFloat(q('#ag-horaextra')?.value)||0)*100)/100),
       compensarAlcance:(q('#ag-compensar')?.value==='off')?'off':'quincena',
+      recargoSemanal:!!q('#ag-sem40')?.checked,
       faltaJornadas:Math.min(2,Math.max(0,Math.round((+q('#ag-faltaj')?.value||1)*2)/2)),montoDiaPagado:Math.max(0,Math.round((+q('#ag-montodia').value||0)*100)/100),
       por:auth.currentUser.uid,actualizado:serverTimestamp()},AC.cajaGeocerca(lat,radio));
     const antes=ASIST.cfg||{};
