@@ -2565,14 +2565,17 @@ class Component extends DCLogic {
       catch (e) { app = window.firebase.initializeApp(Object.assign({ apiKey: key }, this.RES_PROJECT), 'reservas'); }
       this.resDb = app.firestore();
       this._unsubs = this._unsubs || [];
-      const u = this.resDb.collection('lm_eventos').onSnapshot((snap) => {
-        const arr = [];
-        snap.forEach((d) => arr.push(Object.assign({ id: d.id }, d.data())));
-        this._resEventos = arr;
-        this.setState({ savedAt: Date.now() });
-      }, (e) => { console.error('[LM] reservas', e); this._resErr = true; this.setState({ savedAt: Date.now() }); });
-      this._resUnsub = u;
-      this._unsubs.push(u);
+      // Solo los eventos de hoy en adelante, y una sola vez por visita.
+      // Un evento pasado no se puede reservar, así que leerlo es gasto puro.
+      const hoyISO = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+      this.resDb.collection('lm_eventos').where('fecha', '>=', hoyISO).get()
+        .then((snap) => {
+          const arr = [];
+          snap.forEach((d) => arr.push(Object.assign({ id: d.id }, d.data())));
+          this._resEventos = arr;
+          this.setState({ savedAt: Date.now() });
+        })
+        .catch((e) => { console.error('[LM] reservas', e); this._resErr = true; this.setState({ savedAt: Date.now() }); });
       this.escucharCarta();
     } catch (e) { console.error('[LM] reservas init', e); this._resBooted = false; }
   }
@@ -2582,12 +2585,13 @@ class Component extends DCLogic {
   escucharCarta() {
     if (this._cartaUnsub || !this.resDb) return;
     try {
-      this._cartaUnsub = this.resDb.collection('lm_carta').onSnapshot((snap) => {
+      this._cartaUnsub = () => {};
+      this.resDb.collection('lm_carta').get().then((snap) => {
         const arr = [];
         snap.forEach((d) => arr.push(Object.assign({}, d.data(), { id: d.id })));
         this._carta = arr;
         this.setState({ savedAt: Date.now() });
-      }, (e) => { console.error('[LM] carta', e); this._cartaUnsub = null; if (!this._carta) this._carta = []; this.setState({ savedAt: Date.now() }); });
+      }).catch((e) => { console.error('[LM] carta', e); if (!this._carta) this._carta = []; this.setState({ savedAt: Date.now() }); });
       this._unsubs = this._unsubs || [];
       this._unsubs.push(() => { if (this._cartaUnsub) this._cartaUnsub(); });
     } catch (e) { console.error('[LM] carta init', e); }
